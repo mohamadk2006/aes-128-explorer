@@ -9,7 +9,6 @@
  *
  * The encryption comes from encryptTrace() (src/aes/cipher.ts); the comparison from src/aes/avalanche.ts.
  */
-import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { compareTraces, flipBit, bitDifference } from '../../aes/avalanche'
 import type { AvalancheResult } from '../../aes/avalanche'
@@ -18,7 +17,9 @@ import type { EncryptionTrace } from '../../aes/cipher'
 import { bytesToText, flipLastCharBit, textToBlock, textToBytes, unpad } from '../../aes/blocks'
 import { parseBlock, toHex } from '../../aes/hex'
 import type { Block } from '../../aes/types'
+import { HexField } from '../../components/HexField'
 import { StateMatrix } from '../../components/StateMatrix'
+import { useSharedKey, useStored } from '../../store'
 import { FollowTheBit } from './FollowTheBit'
 import { BreakItLab } from './BreakItLab'
 import './AvalanchePage.css'
@@ -48,32 +49,32 @@ const blockText = (b: Block): string | null => {
   return t !== null && Array.from(t).every((c) => c.codePointAt(0)! >= 32) ? t : null
 }
 
-const randomHex = () => toHex(Array.from(crypto.getRandomValues(new Uint8Array(16))))
 const randomBit = () => crypto.getRandomValues(new Uint8Array(1))[0] & 127
 
 /** Hex with a space every 4 bytes, for readability. */
 const spaced = (b: Block) => toHex(b).replace(/(.{8})(?!$)/g, '$1 ')
 
 export function AvalanchePage() {
+  // Everything is kept when the student switches pages (src/store.ts); the key is shared with the other parts.
   // Step 1 inputs and the stored first encryption.
-  const [keyText, setKeyText] = useState(EXAMPLES[0].key)
-  const [dataText, setDataText] = useState(EXAMPLES[0].data)
-  const [format, setFormat] = useState<Format>('hex')
-  const [plainText, setPlainText] = useState(EXAMPLES[3].data)
-  const [stored, setStored] = useState<EncryptionTrace | null>(null)
+  const [keyText, setKeyText] = useSharedKey()
+  const [dataText, setDataText] = useStored('av:data', EXAMPLES[0].data)
+  const [format, setFormat] = useStored<Format>('av:format', 'hex')
+  const [plainText, setPlainText] = useStored('av:plain', EXAMPLES[3].data)
+  const [stored, setStored] = useStored<EncryptionTrace | null>('av:stored', null)
 
   // Step 2: what changes, and the new value.
-  const [change, setChange] = useState<Change>('data')
-  const [newText, setNewText] = useState('')
-  const [newPlain, setNewPlain] = useState('')
+  const [change, setChange] = useStored<Change>('av:change', 'data')
+  const [newText, setNewText] = useStored('av:new', '')
+  const [newPlain, setNewPlain] = useStored('av:newPlain', '')
   // The format the stored data block was entered in; the new data block uses the same one.
-  const [storedFormat, setStoredFormat] = useState<Format>('hex')
+  const [storedFormat, setStoredFormat] = useStored<Format>('av:storedFormat', 'hex')
   // Set when a clicked bit turns the new text block into bytes that are not text: edit it as hex instead.
-  const [newForcedHex, setNewForcedHex] = useState(false)
+  const [newForcedHex, setNewForcedHex] = useStored('av:forcedHex', false)
 
   const key = parseBlock(keyText)
   const data = format === 'text' ? textToBlock(plainText) : parseBlock(dataText)
-  const inputsChanged = !!stored && (toHex(stored.key) !== keyText.replace(/\s+/g, '').toLowerCase() ||
+  const inputsChanged = !!stored && (!key || toHex(stored.key) !== toHex(key) ||
     !data || toHex(stored.plaintext) !== toHex(data) || format !== storedFormat)
 
   const store = () => {
@@ -132,7 +133,7 @@ export function AvalanchePage() {
           <span className="av-num">1</span> First encryption
         </h2>
         <div className="av-inputs">
-          <HexField id="av-key" label="Key (128 bits, 32 hex digits)" value={keyText} onChange={setKeyText} valid={!!key} />
+          <HexField id="av-key" label="Key (128 bits, 32 hex digits)" value={keyText} onChange={setKeyText} part="av" note="same key on every page" />
           <div className="av-field">
             <div className="av-data-head">
               <span className="av-label">Data block</span>
@@ -144,7 +145,7 @@ export function AvalanchePage() {
             {format === 'text' ? (
               <TextField id="av-data" label="Data block as text (up to 16 bytes)" value={plainText} onChange={setPlainText} block={data} />
             ) : (
-              <HexField id="av-data" label="Data block (128 bits, 32 hex digits)" value={dataText} onChange={setDataText} valid={!!data} />
+              <HexField id="av-data" label="Data block (128 bits, 32 hex digits)" value={dataText} onChange={setDataText} part="av" />
             )}
           </div>
           <div className="av-examples">
@@ -229,7 +230,7 @@ export function AvalanchePage() {
               label={change === 'data' ? 'New data block' : 'New key'}
               value={newText}
               onChange={setNewText}
-              valid={!!newValue}
+              part="av"
               extra={
                 <button type="button" onClick={() => setNewText(toHex(flipBit(original, randomBit())))}>
                   Flip 1 random bit
@@ -269,51 +270,6 @@ export function AvalanchePage() {
 // ---------------------------------------------------------------------------
 // Inputs
 // ---------------------------------------------------------------------------
-
-function HexField({
-  id,
-  label,
-  value,
-  onChange,
-  valid,
-  extra,
-}: {
-  id: string
-  label: string
-  value: string
-  onChange: (v: string) => void
-  valid: boolean
-  extra?: ReactNode
-}) {
-  const digits = value.replace(/\s+/g, '')
-  return (
-    <div className="av-field">
-      <label htmlFor={id}>{label}</label>
-      <div className="av-row">
-        <input
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          spellCheck={false}
-          autoComplete="off"
-          aria-invalid={!valid}
-          aria-describedby={`${id}-help`}
-        />
-        {extra}
-        <button type="button" onClick={() => onChange(randomHex())}>
-          Random
-        </button>
-      </div>
-      <small id={`${id}-help`} className={valid ? 'av-muted' : 'av-error'} role={valid ? undefined : 'alert'}>
-        {valid
-          ? '✓ 16 bytes'
-          : /[^0-9a-fA-F]/.test(digits)
-            ? 'Use only hexadecimal digits 0–9 and a–f.'
-            : `${digits.length} of 32 hex digits.`}
-      </small>
-    </div>
-  )
-}
 
 /** A data block typed as text: UTF-8, at most 16 bytes, filled up to 16 with PKCS#7 padding. */
 function TextField({

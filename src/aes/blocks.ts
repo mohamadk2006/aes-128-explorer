@@ -5,6 +5,7 @@
  * (n bytes of value n, 1 ≤ n ≤ 16, so there is always padding and it can be removed again),
  * then cut into 16-byte blocks. Each block is encrypted on its own with the same key (ECB mode).
  */
+import { cleanHex } from './hex'
 import type { Block } from './types'
 
 export const BLOCK_SIZE = 16
@@ -54,12 +55,13 @@ export function blocksToText(blocks: readonly Block[]): string | null {
 }
 
 /**
- * Parses hex made of one or more whole 128-bit blocks (32, 64, 96 … hex digits; spaces allowed).
+ * Parses hex made of one or more whole 128-bit blocks (32, 64, 96 … hex digits; spaces, 0x prefixes
+ * and separators are ignored, see cleanHex).
  * Returns null if the input is empty, not hex, or not a whole number of blocks.
  */
 export function parseHexBlocks(text: string): Block[] | null {
-  const digits = text.replace(/\s+/g, '')
-  if (digits.length === 0 || digits.length % 32 !== 0 || !/^[0-9a-fA-F]+$/.test(digits)) return null
+  const digits = cleanHex(text)
+  if (digits.length === 0 || digits.length % 32 !== 0 || !/^[0-9a-f]+$/.test(digits)) return null
   const bytes: number[] = []
   for (let i = 0; i < digits.length; i += 2) bytes.push(parseInt(digits.slice(i, i + 2), 16))
   return splitBlocks(bytes)

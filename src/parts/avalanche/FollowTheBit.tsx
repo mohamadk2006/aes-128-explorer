@@ -11,6 +11,7 @@
  * The frames come from diffFrames() in src/aes/avalanche.ts.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { useStored } from '../../store'
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import { diffFrames } from '../../aes/avalanche'
 import type { AvalancheResult, DiffFrame } from '../../aes/avalanche'
@@ -47,9 +48,9 @@ export function FollowTheBit({ result, change }: { result: AvalancheResult; chan
   const frames = useMemo(() => diffFrames(result.first, result.second), [result])
   const [pos, setPos] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState<number>(SPEEDS[1].ms)
+  const [speed, setSpeed] = useStored<number>('av:fb-speed', SPEEDS[1].ms)
   // Optional: closed until the student asks for it, so the page stays short.
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useStored('av:fb-open', false)
   const last = frames.length - 1
 
   // Restart from the input whenever the two encryptions change.
