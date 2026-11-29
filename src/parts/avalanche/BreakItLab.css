@@ -1,0 +1,63 @@
+/* Break-it lab (Part 2). Every class is prefixed with av-lab-. Colours come from the shared tokens. */
+.av-lab-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1rem; }
+.av-lab-head h2 { margin: 0; }
+.av-lab-opt { font: 700 0.72rem var(--sans); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--surface-3); }
+.av-lab-closed p { margin: -0.4rem 0 0.9rem; max-width: 72ch; }
+.av .av-lab-open { color: var(--diff); border-color: var(--diff); }
+.av-lab-intro { margin: -0.4rem 0 1rem; max-width: 72ch; }
+
+/* Toggles, in the colour of the operation they break */
+.av-lab-toggles { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.av-lab-toggle {
+  display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 700;
+  padding: 0.5rem 0.95rem; min-height: 2.75rem; border-radius: 999px;
+  border: 2px solid var(--border); background: var(--surface); box-shadow: var(--clay-sm);
+  transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s var(--ease);
+}
+.av-lab-toggle:hover { transform: translateY(-2px); border-color: var(--c); }
+.av-lab-toggle input { width: 1.1rem; height: 1.1rem; accent-color: var(--c); margin: 0; }
+.av-lab-toggle:has(input:checked) { background: var(--s); border-color: var(--c); color: var(--c); }
+.av-lab-toggle:has(input:focus-visible) { outline: 3px solid var(--c); outline-offset: 2px; }
+
+/* Verdict */
+.av-lab-verdict { display: grid; gap: 0.2rem; padding: 0.8rem 1rem; border-radius: 16px; margin-bottom: 1rem; border-left: 6px solid; animation: rise 0.4s var(--ease) both; }
+.av-lab-verdict b { font-family: var(--display); font-size: 1.15rem; }
+.av-lab-verdict.ok { background: var(--op-mix-soft); border-color: var(--op-mix); }
+.av-lab-verdict.ok b { color: var(--op-mix); }
+.av-lab-verdict.bad { background: var(--diff-soft); border-color: var(--diff); }
+.av-lab-verdict.bad b { color: var(--diff); }
+
+/* Chart + numbers */
+.av-lab-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 760px) { .av-lab-grid { grid-template-columns: minmax(0, 1fr); } }
+.av-lab-chart { margin: 0; padding: 0.8rem; border-radius: 18px; background: var(--surface-2); box-shadow: var(--clay-in); }
+.av-lab-chart svg { display: block; width: 100%; height: auto; }
+.av-lab-chart figcaption { font-size: 0.8rem; text-align: center; margin-top: 0.3rem; }
+.av-lab-real { fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-dasharray: 6 5; }
+.av-lab-broken { fill: none; stroke: var(--diff); stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 900; animation: av-lab-draw 1s var(--ease) both; }
+.av-lab-dot { fill: var(--diff); }
+@keyframes av-lab-draw { from { stroke-dashoffset: 900; } to { stroke-dashoffset: 0; } }
+.av-lab-key { display: inline-block; width: 1.4rem; height: 0; border-top: 3px solid; vertical-align: middle; margin: 0 0.3rem 0 0.6rem; }
+.av-lab-key.real { border-color: var(--muted); border-top-style: dashed; }
+.av-lab-key.broken { border-color: var(--diff); }
+
+.av-lab-nums { display: grid; gap: 0.6rem; }
+.av-lab-stat { display: grid; gap: 0.15rem; padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--surface-2); box-shadow: var(--clay-in); }
+.av-lab-stat small { color: var(--muted); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.av-lab-stat span { display: flex; align-items: baseline; gap: 0.5rem; }
+.av-lab-stat i { font-style: normal; font-size: 0.8rem; font-weight: 700; color: var(--muted); min-width: 3.4rem; }
+.av-lab-stat i.broken { color: var(--diff); }
+.av-lab-stat b { font-family: var(--display); font-size: 1.25rem; }
+
+/* Explanations, in the colour of the broken operation */
+.av-lab-why { margin: 1rem 0 0; padding: 0.8rem 1rem; border-radius: 16px; background: var(--s); border-left: 6px solid var(--c); line-height: 1.6; max-width: 80ch; }
+.av-lab-why b { color: var(--c); }
+
+/* Predictability test */
+.av-lab-test { margin-top: 1rem; }
+.av-lab-test summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
+.av-lab-test summary:hover { color: var(--diff); }
+.av-lab-test p { max-width: 80ch; }
+.av-lab-table code { font-size: 0.82rem; }
+.av-lab-same { color: var(--diff); font-weight: 700; }
+.av-lab-test > button { margin-top: 0.8rem; }

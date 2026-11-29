@@ -36,6 +36,11 @@
   --diff: #e11d48;
   --diff-soft: #ffe4e6;
   --error: #dc2626;
+  /* Text on a filled, saturated background (selected buttons, result cells, badges) */
+  --on-fill: #ffffff;
+  --key-ink: #78350f;
+  --diff-ink: #9f1239;
+  --header-bg: rgba(238, 242, 255, 0.85);
 
   --radius: 22px;
   --radius-sm: 14px;
@@ -55,6 +60,50 @@
   color: var(--text);
   color-scheme: light;
   scroll-padding-top: 5.5rem;
+}
+
+/* ---------- Dark mode ----------
+ * Set by the theme button in the header (saved in localStorage); the first visit follows the system setting.
+ * The script in index.html sets data-theme before the first paint, so there is no light flash.
+ * Operation colours keep their hue but are lighter, so they stay readable on the dark surfaces;
+ * text on filled colours switches to dark ink (--on-fill).
+ */
+:root[data-theme='dark'] {
+  --bg: #0e0f21;
+  --surface: #191a33;
+  --surface-2: #21234a;
+  --surface-3: #2b2e5a;
+  --border: #383c72;
+  --border-strong: #5a5fa8;
+  --text: #e8eaff;
+  --muted: #a6abd3;
+  --primary: #8e96ff;
+  --primary-hi: #aab0ff;
+  --primary-soft: rgba(142, 150, 255, 0.16);
+  --cta: #fb923c;
+  --cta-hi: #fdba74;
+  --cta-ink: #000000;
+
+  --op-sub: #b49cfb;
+  --op-sub-soft: rgba(180, 156, 251, 0.16);
+  --op-shift: #60c3f5;
+  --op-shift-soft: rgba(96, 195, 245, 0.15);
+  --op-mix: #4fd99c;
+  --op-mix-soft: rgba(79, 217, 156, 0.14);
+  --op-key: #fbbf24;
+  --op-key-soft: rgba(251, 191, 36, 0.14);
+  --diff: #fb7185;
+  --diff-soft: rgba(251, 113, 133, 0.16);
+  --error: #f87171;
+  --on-fill: #12102a;
+  --key-ink: #fde68a;
+  --diff-ink: #fecdd3;
+  --header-bg: rgba(14, 15, 33, 0.85);
+
+  --clay: 0 14px 28px -14px rgba(0, 0, 0, 0.7), inset 0 -5px 0 rgba(0, 0, 0, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.06);
+  --clay-sm: 0 6px 12px -6px rgba(0, 0, 0, 0.7), inset 0 -3px 0 rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --clay-in: inset 0 3px 6px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -97,10 +146,10 @@ a { color: var(--primary-hi); }
 }
 
 /* ---------- App shell ---------- */
-.app-header { position: sticky; top: 0; z-index: 20; background: rgba(238, 242, 255, 0.85); backdrop-filter: blur(12px); border-bottom: 3px solid var(--border); }
+.app-header { position: sticky; top: 0; z-index: 20; background: var(--header-bg); backdrop-filter: blur(12px); border-bottom: 3px solid var(--border); }
 .app-header-in { max-width: 1180px; margin: 0 auto; padding: 0.6rem 1.2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .brand { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--text); font-family: var(--display); font-weight: 800; font-size: 1.2rem; white-space: nowrap; border-radius: 12px; }
-.brand-logo { width: 2.3rem; height: 2.3rem; border-radius: 12px; display: grid; place-items: center; background: var(--primary); color: #fff; box-shadow: var(--clay-sm); transition: transform 0.3s var(--spring); }
+.brand-logo { width: 2.3rem; height: 2.3rem; border-radius: 12px; display: grid; place-items: center; background: var(--primary); color: var(--on-fill); box-shadow: var(--clay-sm); transition: transform 0.3s var(--spring); }
 .brand:hover .brand-logo { animation: wiggle 0.5s ease; }
 .app-nav { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding: 4px; }
 .app-nav a {
@@ -111,10 +160,17 @@ a { color: var(--primary-hi); }
 }
 .app-nav a:hover { color: var(--c); background: var(--surface); transform: translateY(-1px); }
 .app-nav a[aria-current='page'] { color: var(--c); background: var(--surface); border-color: var(--c); box-shadow: var(--clay-sm); }
-.app-nav .nav-num { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; font-size: 0.8rem; background: var(--c); color: #fff; }
+.app-nav .nav-num { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; font-size: 0.8rem; background: var(--c); color: var(--on-fill); }
 .app-nav a[data-part='rounds'] { --c: var(--primary); }
 .app-nav a[data-part='avalanche'] { --c: var(--diff); }
 .app-nav a[data-part='keys'] { --c: var(--op-key); }
+.app-tools { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.theme-toggle {
+  flex: none; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; cursor: pointer;
+  border-radius: 50%; border: 2px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--clay-sm);
+  transition: transform 0.25s var(--spring), border-color 0.2s, color 0.2s;
+}
+.theme-toggle:hover { transform: rotate(-15deg) scale(1.06); border-color: var(--primary); color: var(--primary); }
 @media (max-width: 760px) {
   .brand-name { display: none; }
   .app-nav a:not([aria-current='page']) .nav-label { display: none; }

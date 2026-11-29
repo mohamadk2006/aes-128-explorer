@@ -1,9 +1,21 @@
 /* Styles for Part 2 only; every class is prefixed with av-. Shared look (cards, buttons, inputs, tabs) is in index.css. */
+
+/* Part 2 uses a true pink for differences (the shared --diff rose looked red). Scoped to .av, so other pages are unchanged. */
+.av { --diff: #db2777; --diff-soft: #fce7f3; --diff-ink: #9d174d; }
+/* The "2 Avalanche" tab in the top bar gets the same pink (rule kept here so the shared index.css is unchanged). */
+:root .app-nav a[data-part='avalanche'] { --c: #db2777; }
+/* Dark mode: a lighter pink so it stays readable on the dark background */
+:root[data-theme='dark'] .av { --diff: #f472b6; --diff-soft: rgba(244, 114, 182, 0.16); --diff-ink: #fbcfe8; }
+:root[data-theme='dark'] .app-nav a[data-part='avalanche'] { --c: #f472b6; }
+/* Shared StateMatrix highlights, recoloured to the same pink on this page */
+.av .sm-grid span.hl { color: var(--diff-ink); }
+/* Ciphertext row: filled pink, so the text must be white to stay readable */
+.av .sm-result .sm-grid span.hl { border-color: var(--diff-ink); color: var(--on-fill, #fff); }
 .av code { overflow-wrap: anywhere; }
 .av h2 { margin: 0 0 1rem; display: flex; align-items: center; gap: 0.6rem; }
-.av-warn { color: #b45309; font-weight: 600; font-size: 0.92rem; }
+.av-warn { color: var(--op-key); font-weight: 600; font-size: 0.92rem; }
 .av-strong { color: var(--diff); }
-.av-num { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--diff); color: #fff; font-size: 0.95rem; box-shadow: var(--clay-sm); flex: none; }
+.av-num { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--diff); color: var(--on-fill); font-size: 0.95rem; box-shadow: var(--clay-sm); flex: none; }
 
 .av-inputs { display: grid; gap: 0.9rem; }
 .av-actions { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; margin-top: 1.1rem; }
@@ -20,7 +32,7 @@
 .av .av-bits button:nth-child(8n + 1) { margin-left: 3px; }
 .av .av-bits button:hover:not(:disabled) { background: var(--diff-soft); color: var(--diff); transform: translateY(-1px); border: 0; }
 .av .av-bits button:focus-visible { outline: 2px solid var(--diff); outline-offset: 1px; }
-.av .av-bits button.av-bit-diff { background: var(--diff); color: #fff; animation: pop 0.35s var(--spring) both; }
+.av .av-bits button.av-bit-diff { background: var(--diff); color: var(--on-fill); animation: pop 0.35s var(--spring) both; }
 .av-book { border-left: 4px solid var(--op-key); padding-left: 0.7rem; }
 @media (max-width: 560px) { .av-bits { grid-template-columns: repeat(16, 1fr); } }
 
@@ -38,9 +50,9 @@
 .av-chart svg { width: 100%; height: auto; display: block; }
 .av-chart figcaption { font-size: 0.8rem; text-align: center; margin-top: 0.3rem; }
 .av-grid { stroke: var(--border); }
-.av-ideal { stroke: #b45309; stroke-dasharray: 5 4; stroke-width: 1.5; }
+.av-ideal { stroke: var(--op-key); stroke-dasharray: 5 4; stroke-width: 1.5; }
 .av-axis { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
-.av-ideal-label { fill: #b45309; font-weight: 700; }
+.av-ideal-label { fill: var(--op-key); font-weight: 700; }
 .av-val { fill: var(--text); font-weight: 700; }
 .av-bar { fill: var(--diff); transform-box: fill-box; transform-origin: bottom; animation: grow-y 0.6s var(--spring) both; }
 g:nth-of-type(7) .av-bar { animation-delay: 40ms; } g:nth-of-type(8) .av-bar { animation-delay: 80ms; }
@@ -52,7 +64,7 @@ g:nth-of-type(11) .av-bar { animation-delay: 200ms; } g:nth-of-type(n + 12) .av-
 .av-count b { font-family: var(--display); font-size: 1.3rem; color: var(--diff); }
 .av-count small { display: block; font-size: 0.75rem; }
 .av-meter { height: 8px; border-radius: 4px; background: var(--surface-3); margin: 0.35rem 0; overflow: hidden; }
-.av-meter span { display: block; height: 100%; background: linear-gradient(90deg, #fb7185, var(--diff)); border-radius: 4px; transform-origin: left; animation: grow-x 0.7s var(--ease) both; }
+.av-meter span { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--diff) 60%, var(--surface)), var(--diff)); border-radius: 4px; transform-origin: left; animation: grow-x 0.7s var(--ease) both; }
 .av-note { font-size: 0.85rem; margin: 0.9rem 0 0; }
 
 /* Data block as text or hex */

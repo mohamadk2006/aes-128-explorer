@@ -3,7 +3,9 @@
  *
  *  Step 1. Enter a key and a data block (hex, or text of up to 16 bytes); encrypt and store the state after every round.
  *  Step 2. Choose a new data block for the same key, or a new key for the same data block.
- *  Step 3. Encrypt again and show, after every round, how many bits differ from the stored run.
+ *  Step 3. Follow the bit: replay both encryptions one operation at a time (FollowTheBit.tsx).
+ *  Step 4. Show, after every round, how many bits differ from the stored run.
+ *  Step 5. Break-it lab: the same experiment on AES with a part removed (BreakItLab.tsx).
  *
  * The encryption comes from encryptTrace() (src/aes/cipher.ts); the comparison from src/aes/avalanche.ts.
  */
@@ -17,6 +19,8 @@ import { bytesToText, flipLastCharBit, textToBlock, textToBytes, unpad } from '.
 import { parseBlock, toHex } from '../../aes/hex'
 import type { Block } from '../../aes/types'
 import { StateMatrix } from '../../components/StateMatrix'
+import { FollowTheBit } from './FollowTheBit'
+import { BreakItLab } from './BreakItLab'
 import './AvalanchePage.css'
 
 type Format = 'text' | 'hex'
@@ -255,7 +259,9 @@ export function AvalanchePage() {
       )}
 
       {/* Step 3 */}
+      {result && <FollowTheBit result={result} change={change} />}
       {result && <Results result={result} change={change} />}
+      {result && <BreakItLab result={result} />}
     </section>
   )
 }
@@ -401,7 +407,7 @@ function Results({ result, change }: { result: AvalancheResult; change: Change }
   return (
     <div className="av-card">
       <h2>
-        <span className="av-num">3</span> Bit mismatch after each round
+        <span className="av-num">4</span> Bit mismatch after each round
       </h2>
 
       <div className="av-stats">
