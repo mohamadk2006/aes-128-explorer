@@ -7,6 +7,14 @@
     <title>AES-128 Explorer</title>
     <meta name="description" content="Learn AES-128 step by step: every round, the avalanche effect and the key expansion, visualised in your browser." />
     <meta name="theme-color" content="#eef2ff" />
+    <script>
+      // Set the light/dark theme before the first paint (same logic as src/theme.ts), so there is no flash.
+      try {
+        var t = localStorage.getItem('aes-theme')
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />

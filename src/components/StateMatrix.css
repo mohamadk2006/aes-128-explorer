@@ -9,8 +9,8 @@
 }
 .sm-md .sm-grid span { width: 2.7rem; height: 2.7rem; font-size: 1rem; }
 .sm-sm .sm-grid span { width: 2rem; height: 2rem; font-size: 0.78rem; border-radius: 8px; border-width: 1.5px; }
-.sm-key .sm-grid span { background: var(--op-key-soft); border-color: color-mix(in srgb, var(--op-key) 40%, transparent); color: #78350f; }
-.sm-result .sm-grid span { background: var(--primary); border-color: var(--primary-hi); color: #fff; }
-.sm-grid span.hl { background: var(--diff-soft); border-color: var(--diff); color: #9f1239; }
-.sm-result .sm-grid span.hl { background: var(--diff); border-color: #9f1239; color: #fff; }
+.sm-key .sm-grid span { background: var(--op-key-soft); border-color: color-mix(in srgb, var(--op-key) 40%, transparent); color: var(--key-ink); }
+.sm-result .sm-grid span { background: var(--primary); border-color: var(--primary-hi); color: var(--on-fill); }
+.sm-grid span.hl { background: var(--diff-soft); border-color: var(--diff); color: var(--diff-ink); }
+.sm-result .sm-grid span.hl { background: var(--diff); border-color: var(--diff-ink); color: var(--on-fill); }
 .sm figcaption { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); text-align: center; max-width: 12rem; overflow-wrap: anywhere; }

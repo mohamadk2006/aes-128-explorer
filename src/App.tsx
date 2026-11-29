@@ -7,6 +7,8 @@ import { KeyExpansionPage } from './parts/key-expansion/KeyExpansionPage'
 import { Icon } from './components/Icon'
 import { PARTS } from './home/parts'
 import type { PartId } from './home/parts'
+import { applyTheme, hasSavedTheme, initialTheme, saveTheme } from './theme'
+import type { Theme } from './theme'
 
 const PAGES: Record<PartId, () => ReactElement> = {
   rounds: RoundsPage,
@@ -23,6 +25,26 @@ const readHash = (): PageId => {
 
 export default function App() {
   const [page, setPage] = useState<PageId>(readHash)
+  const [theme, setTheme] = useState<Theme>(initialTheme)
+
+  useEffect(() => applyTheme(theme), [theme])
+
+  // Until the user picks a theme, follow the system setting when it changes.
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)')
+    if (!mq) return
+    const onChange = () => {
+      if (!hasSavedTheme()) setTheme(mq.matches ? 'dark' : 'light')
+    }
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  const toggleTheme = () => {
+    const next: Theme = theme === 'dark' ? 'light' : 'dark'
+    saveTheme(next)
+    setTheme(next)
+  }
 
   useEffect(() => {
     const onHash = () => setPage(readHash())
@@ -49,14 +71,25 @@ export default function App() {
             </span>
             <span className="brand-name">AES-128 Explorer</span>
           </a>
-          <nav className="app-nav" aria-label="Parts">
-            {PARTS.map((p) => (
-              <a key={p.id} href={`#${p.id}`} data-part={p.id} aria-current={p.id === page ? 'page' : undefined}>
-                <span className="nav-num">{p.num}</span>
-                <span className="nav-label">{p.label}</span>
-              </a>
-            ))}
-          </nav>
+          <div className="app-tools">
+            <nav className="app-nav" aria-label="Parts">
+              {PARTS.map((p) => (
+                <a key={p.id} href={`#${p.id}`} data-part={p.id} aria-current={p.id === page ? 'page' : undefined}>
+                  <span className="nav-num">{p.num}</span>
+                  <span className="nav-label">{p.label}</span>
+                </a>
+              ))}
+            </nav>
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            >
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+            </button>
+          </div>
         </div>
       </header>
 

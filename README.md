@@ -31,11 +31,15 @@ npm run build   # static site in dist/
 | `src/aes/keyExpansion.ts` | S-box, Rcon, RotWord, SubWord, `expandKey` | Part 3 |
 | `src/aes/cipher.ts` | Round operations, `encryptTrace` (state after every step/round), `encrypt` | Encryption |
 | `src/aes/decipher.ts` | Inverse round operations, `decryptTrace` (state after every step/round), `decrypt` | Decryption |
-| `src/aes/avalanche.ts` | Bit difference, `flipBit`, `compareTraces` / `avalanche` (per-round bit mismatch) | Part 2 |
+| `src/aes/avalanche.ts` | Bit difference, `flipBit`, `compareTraces` / `avalanche` (per-round bit mismatch), `diffFrames` (per-step difference for "Follow the bit"), `encryptTraceWeakened` (Break-it lab) | Part 2 |
+| `src/aes/modes.ts` | ECB / CBC over several blocks (`runBlocks`, `repeats`) | Rounds (text blocks) |
 | `src/parts/rounds/` | Part 1 page | Part 1 |
-| `src/parts/avalanche/` | Part 2 page | Part 2 |
+| `src/parts/avalanche/AvalanchePage.tsx` | Part 2 page (cards 1–5) | Part 2 |
+| `src/parts/avalanche/FollowTheBit.tsx` | Card 3: step-by-step replay of how one flipped bit spreads | Part 2 |
+| `src/parts/avalanche/BreakItLab.tsx` | Card 5: switch off a part of AES and watch the avalanche fail | Part 2 |
 | `src/parts/key-expansion/` | Part 3 page | Part 3 |
-| `src/App.tsx` | Navigation between the parts | Team |
+| `src/App.tsx` | Navigation between the parts, light / dark toggle | Team |
+| `src/theme.ts` | Light / dark theme: saved choice, system default | Team |
 
 ### The key expansion contract
 
@@ -83,9 +87,57 @@ load plaintext for encryption and the corresponding ciphertext for decryption.
 - `flipBit(block, bit)` – bit 0 is the most significant bit of byte 0, bit 127 the least significant
   bit of byte 15 (the order the bits appear in the hex string).
 
-The Part 2 page (`src/parts/avalanche/`) stores the 11 round states of a first encryption, then encrypts
-again with a new data block (same key) or a new key (same block) and shows the bit mismatch after each
-round as a chart and a table.
+For the "Follow the bit" player:
+
+- `diffFrames(first, second)` → 41 `DiffFrame`s: the start, then one frame after every step of every round
+  (round 0 = AddRoundKey; rounds 1–9 = 4 steps; round 10 = 3 steps, no MixColumns). Each frame has
+  `round`, `step` (`'Start'` or the step name), `stateA`, `stateB`, `difference`, `bits`, `bytes`,
+  `added` (bytes that differ now but did not before this step) and, for AddRoundKey, `keyBits`
+  (bits that differ between the two round keys).
+
+For the Break-it lab (educational only, never used for real encryption):
+
+- `Weakening` – `{ noMixColumns?, noShiftRows?, linearSBox? }`.
+- `linearSBox(b)` – the AES S-box without the inverse in GF(2⁸): only the affine map, so it is linear.
+- `encryptTraceWeakened(plaintext, key, w)` → an `EncryptionTrace` of the weakened cipher (same shape as
+  `encryptTrace`, so `compareTraces` works on it). With an empty `Weakening` it equals `encryptTrace`
+  (tested).
+- `outputDifference(plaintext, key, dPlain, dKey, w)` → ciphertext(P, K) ⊕ ciphertext(P ⊕ dPlain, K ⊕ dKey).
+
+### The Part 2 page
+
+`src/parts/avalanche/AvalanchePage.tsx` shows five cards:
+
+1. **First encryption** – data block (text or hex) and key; stores the 11 round states.
+2. **Second encryption** – change the data (same key) or the key (same block), by typing or by clicking any of
+   the 128 bits.
+3. **Follow the bit** *(optional, closed by default)* – replays the 41 steps one at a time. The grid shows
+   the 16 bytes with their 8 bits; a byte that starts to differ takes the colour of the operation that did
+   it (violet SubBytes, blue ShiftRows, green MixColumns, amber AddRoundKey), and a sentence explains
+   why. The controls match the Rounds page: green **Play** (amber while playing), **Speed**
+   Slow / Normal / Fast (2.2 s / 1.3 s / 0.6 s per step, same as Rounds), Restart, ← Back, Next.
+   Arrow keys also step. The round buttons jump to a round; the trail on the right (one row per step)
+   can be clicked too.
+4. **Bit mismatch after each round** – big numbers, a bar chart (the 64-bit ideal is dashed) and
+   a table with both states and their XOR.
+5. **Break-it lab** *(optional, closed by default)* – three switches: *Remove MixColumns*, *Remove
+   ShiftRows*, *Make the S-box linear*. The chart compares real AES (dashed) with the broken cipher for
+   the same input. With the textbook example (one bit flipped):
+
+   | Switch | Bits changed at the end | Why it fails |
+   | --- | --- | --- |
+   | none (real AES) | ≈ 64 | – |
+   | Remove MixColumns | 4 (1 of 16 bytes) | nothing mixes bytes; the flip stays in one byte |
+   | Remove ShiftRows | 12 (4 of 16 bytes) | nothing moves bytes between columns; one column only |
+   | Linear S-box | ≈ 63, but always the same | the output difference no longer depends on the key or the data |
+
+   The linear case looks fine on the chart, so the card has a *predictability test*: 8 random
+   key / data pairs with the same flipped bit. Real AES gives 8 different output differences; the linear
+   S-box gives the same one every time – exactly what differential cryptanalysis exploits.
+
+Part 2 uses a true **pink** for differences instead of the shared rose (which looked red). The override is
+scoped to `.av` in `AvalanchePage.css` (`#db2777` light, `#f472b6` dark), together with the
+"2 Avalanche" tab in the top bar, so the other pages are unchanged.
 
 ## Design
 
@@ -101,11 +153,32 @@ Every AES operation has one colour on every page, so students learn it once. Use
 | ShiftRows / InvShiftRows | blue | `--op-shift` |
 | MixColumns / InvMixColumns | green | `--op-mix` |
 | AddRoundKey, round keys, key expansion | amber | `--op-key` |
-| Differences (avalanche) | rose | `--diff` |
+| Differences (avalanche) | rose (pink on the Avalanche page) | `--diff` |
 
 Cards, buttons, inputs, tabs and tables of the three parts are styled in `index.css` (`.rd`, `.av`, `.kx`);
 each part's own CSS file only keeps its layout. `StateMatrix` replays a short animation on every byte whose value
 changes. All animations are turned off when the system asks for reduced motion.
+
+### Light and dark mode
+
+The sun / moon button in the top bar switches the whole app between light and dark.
+
+- The choice is saved in `localStorage` (key `aes-theme`). Until the user picks one, the app follows the
+  system setting.
+- `index.html` sets the theme before the first paint (no white flash); `src/theme.ts` keeps it in sync
+  and sets `data-theme="light" | "dark"` on `<html>`.
+- `index.css` has the light tokens in `:root` and the dark ones in `:root[data-theme='dark']`. Every
+  colour token (`--bg`, `--surface`, `--text`, `--muted`, `--op-*`, `--diff`, …) has a dark value, so code
+  that only uses the tokens works in both themes for free.
+
+Rules for new CSS, so it stays readable in both themes:
+
+- Never hard-code colours (`#fff`, `#b45309`, …); use the tokens.
+- Text **on a filled colour** (a green button, a pink cell): `var(--on-fill)` – white in light mode,
+  dark in dark mode – instead of `#fff`.
+- Dark text on a soft background: `var(--key-ink)` for amber, `var(--diff-ink)` for differences.
+- The sticky header uses `var(--header-bg)`.
+- To check: click the toggle and look at your page in both modes.
 
 ## Working together
 

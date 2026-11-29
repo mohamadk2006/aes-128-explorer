@@ -28,9 +28,9 @@
 .kx-word.g::after, .kx-dot { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--op-sub); }
 .kx-word.g::after { position: absolute; top: 7px; right: 7px; }
 .kx .kx-word.dep { background: var(--op-key-soft); border-color: var(--op-key); }
-.kx .kx-word.active { background: var(--op-key); border-color: #92400e; color: #fff; transform: translateY(-2px) scale(1.03); }
+.kx .kx-word.active { background: var(--op-key); border-color: #92400e; color: var(--on-fill); transform: translateY(-2px) scale(1.03); }
 .kx-word.active small { color: inherit; opacity: 0.85; }
-.kx-word.active.g::after { background: #fff; }
+.kx-word.active.g::after { background: var(--on-fill); }
 .kx-note { font-size: 0.85rem; color: var(--muted); margin: 0.9rem 0 0; }
 .kx-dot { display: inline-block; vertical-align: middle; }
 .kx-swatch { display: inline-block; width: 0.85rem; height: 0.85rem; vertical-align: middle; border-radius: 4px; background: var(--op-key-soft); border: 2px solid var(--op-key); margin-left: 0.3rem; }
@@ -39,7 +39,7 @@
 .kx-matrices { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.7rem; }
 .kx .kx-matrix { padding: 0.6rem 0.3rem; border-radius: 16px; display: grid; justify-items: center; }
 .kx .kx-matrix.active { border-color: var(--op-key); background: var(--op-key-soft); }
-.kx-matrix .sm-grid span.hl { background: var(--op-key); border-color: #92400e; color: #fff; }
+.kx-matrix .sm-grid span.hl { background: var(--op-key); border-color: #92400e; color: var(--on-fill); }
 
 /* Derivation of the selected word */
 .kx-eyebrow { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--op-key); }
@@ -56,7 +56,7 @@
 .kx-line.result { border-top: 2px dashed var(--border); margin-top: 0.4rem; padding-top: 0.6rem; border-radius: 0; }
 .kx-bytes { display: inline-flex; gap: 3px; font-family: var(--mono); font-weight: 700; }
 .kx-bytes span { background: var(--surface); border: 1.5px solid color-mix(in srgb, var(--c, var(--border)) 35%, var(--border)); border-radius: 6px; padding: 0.12rem 0.38rem; }
-.kx-line.result .kx-bytes span { background: var(--op-key); border-color: #92400e; color: #fff; animation: pop 0.4s var(--spring) 0.4s both; }
+.kx-line.result .kx-bytes span { background: var(--op-key); border-color: #92400e; color: var(--on-fill); animation: pop 0.4s var(--spring) 0.4s both; }
 .kx-nav { display: flex; gap: 0.5rem; margin: 1.1rem 0; }
 .kx-formula { font-size: 0.76rem; border-radius: 14px; padding: 0.7rem 0.9rem; margin: 0; overflow-x: auto; color: var(--muted); background: var(--surface-2); box-shadow: var(--clay-in); }
 
@@ -66,12 +66,12 @@
 .kx-sbox p { font-size: 0.86rem; margin: 0.6rem 0; }
 .kx-lookups { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .kx .kx-lookups button { min-height: 2.4rem; padding: 0.15rem 0.75rem; font-size: 0.84rem; border-radius: 999px; }
-.kx .kx-lookups button[aria-pressed='true'] { background: var(--op-sub); border-color: #5b21b6; color: #fff; }
+.kx .kx-lookups button[aria-pressed='true'] { background: var(--op-sub); border-color: #5b21b6; color: var(--on-fill); }
 .kx-sbox-scroll { overflow-x: auto; border-radius: 14px; background: var(--surface-2); box-shadow: var(--clay-in); padding: 0.5rem; }
 .kx-sbox-table { border-collapse: collapse; font-family: var(--mono); font-size: 0.66rem; margin: 0 auto; }
 .kx-sbox-table th, .kx-sbox-table td { padding: 0.13rem 0.22rem; text-align: center; transition: background 0.2s, color 0.2s; }
 .kx-sbox-table td { color: var(--muted); }
 .kx-sbox-table th { color: var(--muted); font-weight: 700; }
-.kx-sbox-table th.on { background: var(--op-sub); color: #fff; border-radius: 4px; }
+.kx-sbox-table th.on { background: var(--op-sub); color: var(--on-fill); border-radius: 4px; }
 .kx-sbox-table td.line { background: var(--op-sub-soft); color: var(--text); }
-.kx-sbox-table td.hit { background: var(--op-sub); color: #fff; font-weight: 800; border-radius: 4px; animation: pop 0.35s var(--spring) both; }
+.kx-sbox-table td.hit { background: var(--op-sub); color: var(--on-fill); font-weight: 800; border-radius: 4px; animation: pop 0.35s var(--spring) both; }

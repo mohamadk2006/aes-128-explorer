@@ -51,11 +51,11 @@
 .op-card .op-why { color: var(--muted); font-size: 0.85rem; margin: 0; }
 
 .op-demo { display: grid; grid-template-columns: repeat(4, 0.85rem); gap: 3px; padding: 6px; border-radius: 12px; background: var(--s); }
-.op-demo span { width: 0.85rem; height: 0.85rem; border-radius: 3px; background: color-mix(in srgb, var(--c) 35%, white); }
-@keyframes demo-sub { 0%, 40% { background: color-mix(in srgb, var(--c) 35%, white); } 50%, 90% { background: var(--c); } }
+.op-demo span { width: 0.85rem; height: 0.85rem; border-radius: 3px; background: color-mix(in srgb, var(--c) 35%, var(--surface)); }
+@keyframes demo-sub { 0%, 40% { background: color-mix(in srgb, var(--c) 35%, var(--surface)); } 50%, 90% { background: var(--c); } }
 @keyframes demo-shift { 0%, 30% { transform: translateX(0); } 50%, 80% { transform: translateX(calc(var(--r) * -1 * (0.85rem + 3px))); } }
-@keyframes demo-mix { 0%, 100% { background: color-mix(in srgb, var(--c) 35%, white); } 15%, 35% { background: var(--c); } }
-@keyframes demo-key { 0%, 45% { background: color-mix(in srgb, var(--c) 35%, white); transform: scale(1); } 55% { transform: scale(1.25); } 65%, 90% { background: var(--c); transform: scale(1); } }
+@keyframes demo-mix { 0%, 100% { background: color-mix(in srgb, var(--c) 35%, var(--surface)); } 15%, 35% { background: var(--c); } }
+@keyframes demo-key { 0%, 45% { background: color-mix(in srgb, var(--c) 35%, var(--surface)); transform: scale(1); } 55% { transform: scale(1.25); } 65%, 90% { background: var(--c); transform: scale(1); } }
 .op-demo-SubBytes span { animation: demo-sub 3s ease-in-out infinite; animation-delay: calc((var(--r) * 4 + var(--k)) * 60ms); }
 .op-demo-ShiftRows span:nth-child(4n + 1) { background: var(--c); }
 .op-demo-ShiftRows span { animation: demo-shift 3s var(--ease) infinite; }
@@ -75,7 +75,7 @@
 .path-card[data-part='keys'] { --pc: var(--op-key); }
 .path-card:hover { transform: translateY(-4px); border-color: var(--pc); }
 .path-top { display: flex; justify-content: space-between; align-items: center; color: var(--pc); }
-.path-num { width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; background: var(--pc); color: #fff; box-shadow: var(--clay-sm); }
+.path-num { width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; background: var(--pc); color: var(--on-fill); box-shadow: var(--clay-sm); }
 .path-card b { font-family: var(--display); font-size: 1.25rem; }
 .path-text { color: var(--muted); font-size: 0.93rem; }
 .path-go { margin-top: auto; display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 800; color: var(--pc); }
@@ -89,5 +89,5 @@
 .index-grid { display: grid; grid-template-columns: repeat(4, 2.6rem); gap: 4px; }
 .index-grid span {
   height: 2.6rem; display: grid; place-items: center; border-radius: 10px; font: 700 0.95rem var(--mono);
-  background: color-mix(in srgb, var(--primary) calc(12% + var(--col) * 12%), white); color: var(--text); box-shadow: var(--clay-sm);
+  background: color-mix(in srgb, var(--primary) calc(12% + var(--col) * 12%), var(--surface)); color: var(--text); box-shadow: var(--clay-sm);
 }
