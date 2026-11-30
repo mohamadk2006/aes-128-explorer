@@ -4,7 +4,9 @@ import { RC, SBOX, expandKey } from '../../aes/keyExpansion'
 import type { KeySchedule, WordStep } from '../../aes/keyExpansion'
 import { hex2, parseBlock, toHex } from '../../aes/hex'
 import type { Word } from '../../aes/types'
+import { HexField } from '../../components/HexField'
 import { StateMatrix } from '../../components/StateMatrix'
+import { useSharedKey, useStored } from '../../store'
 import './KeyExpansionPage.css'
 
 const EXAMPLES = [
@@ -14,8 +16,6 @@ const EXAMPLES = [
   { label: 'All zeros', key: '00000000000000000000000000000000' },
 ]
 
-const randomKey = () => toHex(Array.from(crypto.getRandomValues(new Uint8Array(16))))
-
 type View = 'words' | 'matrices'
 
 /**
@@ -24,13 +24,13 @@ type View = 'words' | 'matrices'
  * of the round keys.
  */
 export function KeyExpansionPage() {
-  const [keyText, setKeyText] = useState(EXAMPLES[0].key)
-  const [selected, setSelected] = useState(4)
-  const [view, setView] = useState<View>('words')
+  // Kept when the student switches pages (src/store.ts); the key is shared with the other parts.
+  const [keyText, setKeyText] = useSharedKey()
+  const [selected, setSelected] = useStored('kx:selected', 4)
+  const [view, setView] = useStored<View>('kx:view', 'words')
 
   const key = parseBlock(keyText)
   const schedule = key ? expandKey(key) : null
-  const digits = keyText.replace(/\s+/g, '')
 
 
   return (
@@ -42,28 +42,7 @@ export function KeyExpansionPage() {
       </p>
 
       <div className="kx-input">
-        <label htmlFor="kx-key">Key (128 bits, 32 hex digits)</label>
-        <div className="kx-row">
-          <input
-            id="kx-key"
-            value={keyText}
-            onChange={(e) => setKeyText(e.target.value)}
-            spellCheck={false}
-            autoComplete="off"
-            aria-invalid={!key}
-            aria-describedby="kx-key-help"
-          />
-          <button type="button" onClick={() => setKeyText(randomKey())}>
-            Random
-          </button>
-        </div>
-        <small id="kx-key-help" className={key ? 'kx-ok' : 'kx-error'} role={key ? undefined : 'alert'}>
-          {key
-            ? '✓ 16 bytes'
-            : /[^0-9a-fA-F]/.test(digits)
-              ? 'Use only hexadecimal digits 0–9 and a–f.'
-              : `${digits.length} of 32 hex digits.`}
-        </small>
+        <HexField id="kx-key" label="Key (128 bits, 32 hex digits)" value={keyText} onChange={setKeyText} part="kx" note="same key on every page" />
         <div className="kx-examples">
           Examples:
           {EXAMPLES.map((ex) => (

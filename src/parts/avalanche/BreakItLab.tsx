@@ -10,6 +10,7 @@
  * Logic: encryptTraceWeakened() and outputDifference() in src/aes/avalanche.ts.
  */
 import { useMemo, useState } from 'react'
+import { useStored } from '../../store'
 import { compareTraces, encryptTraceWeakened, outputDifference, xorBlocks, bitDifference } from '../../aes/avalanche'
 import type { AvalancheResult, Weakening } from '../../aes/avalanche'
 import { toHex } from '../../aes/hex'
@@ -45,8 +46,8 @@ const randomBlock = (): Block => Array.from(crypto.getRandomValues(new Uint8Arra
 const newPairs = () => Array.from({ length: SAMPLES }, () => ({ p: randomBlock(), k: randomBlock() }))
 
 export function BreakItLab({ result }: { result: AvalancheResult }) {
-  const [open, setOpen] = useState(false)
-  const [w, setW] = useState<Weakening>({ noMixColumns: true })
+  const [open, setOpen] = useStored('av:lab-open', false)
+  const [w, setW] = useStored<Weakening>('av:lab-w', { noMixColumns: true })
   const [pairs, setPairs] = useState(newPairs)
 
   const { first, second } = result

@@ -15,7 +15,9 @@ import type { BlockRun, ChainMode } from '../../aes/modes'
 import { blocksToText, bytesToText, parseHexBlocks, textToBlocks, textToBytes } from '../../aes/blocks'
 import type { Block, Mode } from '../../aes/types'
 import { hex2, parseBlock, toHex } from '../../aes/hex'
+import { HexField } from '../../components/HexField'
 import { StateMatrix } from '../../components/StateMatrix'
+import { useSharedKey, useStored } from '../../store'
 import './RoundsPage.css'
 
 type Format = 'text' | 'hex'
@@ -44,7 +46,6 @@ const SPEEDS = [
   { label: 'Fast', ms: 600 },
 ]
 
-const randomHex = () => toHex(Array.from(crypto.getRandomValues(new Uint8Array(16))))
 
 const blocksOf = (ex: (typeof EXAMPLES)[number]): Block[] =>
   ex.format === 'text' ? textToBlocks(ex.data) : parseHexBlocks(ex.data)!
@@ -71,18 +72,19 @@ const EXPLAIN: Record<Operation, string> = {
 const SHIFTED = Array.from({ length: 16 }, (_, i) => i).filter((i) => i % 4 !== 0)
 
 export function RoundsPage() {
-  const [keyText, setKeyText] = useState(EXAMPLES[0].key)
-  const [format, setFormat] = useState<Format>('hex')
-  const [plainText, setPlainText] = useState(EXAMPLES[3].data)
-  const [hexText, setHexText] = useState(EXAMPLES[0].data)
-  const [blockIdx, setBlockIdx] = useState(0)
-  const [start, setStart] = useState<StepPos>(DEFAULT_START)
-  const [view, setView] = useState<'step' | 'full'>('step')
-  const [mode, setMode] = useState<Mode>('encrypt')
-  const [chain, setChain] = useState<ChainMode>('ECB')
-  const [ivText, setIvText] = useState(DEFAULT_IV)
+  // Kept when the student switches pages (src/store.ts); the key is shared with the other parts.
+  const [keyText, setKeyText] = useSharedKey()
+  const [format, setFormat] = useStored<Format>('rd:format', 'hex')
+  const [plainText, setPlainText] = useStored('rd:plain', EXAMPLES[3].data)
+  const [hexText, setHexText] = useStored('rd:hex', EXAMPLES[0].data)
+  const [blockIdx, setBlockIdx] = useStored('rd:block', 0)
+  const [start, setStart] = useStored<StepPos>('rd:start', DEFAULT_START)
+  const [view, setView] = useStored<'step' | 'full'>('rd:view', 'step')
+  const [mode, setMode] = useStored<Mode>('rd:mode', 'encrypt')
+  const [chain, setChain] = useStored<ChainMode>('rd:chain', 'ECB')
+  const [ivText, setIvText] = useStored('rd:iv', DEFAULT_IV)
   const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState(SPEEDS[1].ms)
+  const [speed, setSpeed] = useStored('rd:speed', SPEEDS[1].ms)
   const decrypting = mode === 'decrypt'
   const action = decrypting ? 'decryption' : 'encryption'
   // Decryption always takes hex: ciphertext bytes are not readable text.
@@ -160,7 +162,7 @@ export function RoundsPage() {
       </p>
 
       <div className="rd-inputs">
-        <HexField id="rd-key" label="Key (128 bits, 32 hex digits)" value={keyText} onChange={setKeyText} valid={!!key} />
+        <HexField id="rd-key" label="Key (128 bits, 32 hex digits)" value={keyText} onChange={setKeyText} part="rd" note="same key on every page" />
 
         <div className="rd-field">
           <div className="rd-data-head">
@@ -196,8 +198,8 @@ export function RoundsPage() {
               label=""
               value={hexText}
               onChange={(v) => setHexText(v)}
-              valid={!!blocks}
-              blocks
+              part="rd"
+              multi
             />
           )}
         </div>
@@ -234,7 +236,7 @@ export function RoundsPage() {
             )}
           </small>
           {cbc && (
-            <HexField id="rd-iv" label="IV, initialization vector (128 bits, 32 hex digits)" value={ivText} onChange={setIvText} valid={!!iv} />
+            <HexField id="rd-iv" label="IV, initialization vector (128 bits, 32 hex digits)" value={ivText} onChange={setIvText} part="rd" />
           )}
         </div>
       </div>
@@ -270,61 +272,12 @@ export function RoundsPage() {
           setPlaying={setPlaying}
           speed={speed}
           setSpeed={setSpeed}
+          onMove={setStart}
         />
       ) : (
         <FullRun trace={trace} mode={mode} block={block} blockCount={runs.length} />
       )}
     </section>
-  )
-}
-
-function HexField({
-  id,
-  label,
-  value,
-  onChange,
-  valid,
-  blocks = false,
-}: {
-  id: string
-  label: string
-  value: string
-  onChange: (v: string) => void
-  valid: boolean
-  /** Accept one or more whole blocks instead of exactly one. */
-  blocks?: boolean
-}) {
-  const digits = value.replace(/\s+/g, '')
-  const n = digits.length / 32
-  return (
-    <div className="rd-field">
-      {label && <label htmlFor={id}>{label}</label>}
-      <div className="rd-row">
-        <input
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          spellCheck={false}
-          autoComplete="off"
-          aria-invalid={!valid}
-          aria-describedby={`${id}-help`}
-        />
-        <button type="button" onClick={() => onChange(randomHex())}>
-          Random
-        </button>
-      </div>
-      <small id={`${id}-help`} className={valid ? 'rd-muted' : 'rd-error'} role={valid ? undefined : 'alert'}>
-        {valid
-          ? blocks
-            ? `✓ ${n} block${n === 1 ? '' : 's'} of 16 bytes (32 hex digits each)`
-            : '✓ 16 bytes'
-          : /[^0-9a-fA-F]/.test(digits)
-            ? 'Use only hexadecimal digits 0–9 and a–f.'
-            : blocks
-              ? `${digits.length} hex digits: use a multiple of 32 (one block = 32 hex digits).`
-              : `${digits.length} of 32 hex digits.`}
-      </small>
-    </div>
   )
 }
 
@@ -490,6 +443,7 @@ function SingleRound({
   setPlaying,
   speed,
   setSpeed,
+  onMove,
 }: {
   trace: Trace
   mode: Mode
@@ -503,8 +457,14 @@ function SingleRound({
   setPlaying: (p: boolean) => void
   speed: number
   setSpeed: (ms: number) => void
+  /** Called on every move, so the page comes back to the same step after a page switch. */
+  onMove: (at: StepPos) => void
 }) {
-  const [{ round, pos }, setAt] = useState<StepPos>(start)
+  const [{ round, pos }, setAtHere] = useState<StepPos>(start)
+  const setAt = (at: StepPos) => {
+    setAtHere(at)
+    onMove(at)
+  }
   const snap = trace.rounds[round]
   const last = snap.steps.length
 

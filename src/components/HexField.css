@@ -1,0 +1,5 @@
+/* Shared hex input (HexField) and Copy button. The input and buttons get the page's look from index.css. */
+.hexfield { display: grid; gap: 0.35rem; }
+.copy-btn { min-width: 5.6rem; }
+:is(.rd, .av, .kx) .copy-btn[data-state='done'] { color: var(--op-mix); border-color: var(--op-mix); }
+:is(.rd, .av, .kx) .copy-btn[data-state='fail'] { color: var(--error); border-color: var(--error); }
