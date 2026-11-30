@@ -82,7 +82,6 @@
 .rd-block-text { font-size: 0.85rem; color: var(--muted); font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
 .rd-block-arrow { font-size: 0.75rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .rd-block-out { font-size: 0.8rem; overflow-wrap: anywhere; color: var(--primary); font-weight: 700; }
-.rd-blocks-out { margin: 0; }
 
 /* Mode of operation (ECB / CBC) */
 .rd-chain { padding-top: 0.9rem; border-top: 2px dashed var(--surface-3); }
@@ -108,3 +107,69 @@
 .rd .rd-play.on { background: var(--op-key) !important; border-color: var(--op-key) !important; animation: pulse-ring 1.6s ease-out infinite; }
 .rd-speed { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; font-size: 0.88rem; color: var(--muted); }
 .rd-speed select { font: inherit; font-weight: 700; color: var(--text); min-height: 2.75rem; padding: 0.3rem 0.6rem; border-radius: var(--radius-sm); border: 2px solid var(--border); background: var(--surface); box-shadow: var(--clay-sm); cursor: pointer; }
+
+/* ---------- The result: right under the inputs, so nobody has to look for it ---------- */
+.rd-result {
+  --tone: var(--op-mix); --tone-soft: var(--op-mix-soft);
+  display: grid; gap: 0.8rem; padding: 1.2rem 1.3rem; border-radius: var(--radius);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tone-soft) 85%, var(--surface)), var(--surface) 70%);
+  border: 3px solid color-mix(in srgb, var(--tone) 55%, var(--border)); box-shadow: var(--clay);
+  animation: rise 0.45s var(--ease) both; min-width: 0;
+}
+.rd-result[data-mode='decrypt'] { --tone: var(--primary); --tone-soft: var(--primary-soft); }
+.rd-result-head { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.rd-result-head > div:not(.rd-mode) { flex: 1 1 14rem; min-width: 0; }
+.rd-result-head h2 { margin: 0; font-size: 1.45rem; color: var(--tone); }
+.rd-result-icon { width: 2.8rem; height: 2.8rem; flex: none; border-radius: 14px; display: grid; place-items: center; background: var(--tone); color: var(--on-fill); box-shadow: var(--clay-sm); }
+.rd-result-meta { margin: 0.1rem 0 0; color: var(--muted); font-size: 0.92rem; overflow-wrap: anywhere; }
+.rd-result-value {
+  padding: 0.9rem 1rem; border-radius: 16px; background: var(--surface); border: 2px solid color-mix(in srgb, var(--tone) 35%, var(--border));
+  box-shadow: var(--clay-in); max-height: 16rem; overflow: auto; cursor: context-menu;
+}
+.rd-result-value:focus-visible { outline: 3px solid var(--tone); outline-offset: 2px; }
+.rd-result-in { animation: rd-new 0.35s var(--ease) both; }
+@keyframes rd-new { from { opacity: 0.25; transform: translateY(4px); } }
+.rd-result-hex { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font: 700 1.1rem/1.6 var(--mono); color: var(--text); word-break: break-all; }
+.rd-result-text { margin: 0; font-size: 1.2rem; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rd-result-error { margin: 0; color: var(--error); font-weight: 700; }
+.rd-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.rd .rd-result-more { min-width: 2.75rem; padding: 0.3rem; }
+.rd-result-tip { color: var(--muted); font-size: 0.85rem; margin-left: 0.3rem; }
+@media (hover: none) { .rd-result-tip { display: none; } }
+.rd-result-status { margin: 0; min-height: 1.3em; font-weight: 700; color: var(--op-mix); font-size: 0.92rem; }
+.rd-result-status:empty { min-height: 0; margin-top: -0.8rem; }
+
+/* Progress of a file job */
+.rd-progress { position: relative; height: 1.6rem; border-radius: 999px; background: var(--surface-3); overflow: hidden; box-shadow: var(--clay-in); }
+.rd-progress span { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--tone), color-mix(in srgb, var(--tone) 60%, white)); border-radius: 999px; transition: width 0.15s linear; }
+.rd-progress b { position: relative; display: grid; place-items: center; height: 100%; font-size: 0.85rem; }
+
+/* Right-click menu */
+.rd-menu {
+  position: fixed; z-index: 50; display: grid; min-width: 14rem; padding: 0.35rem; border-radius: 16px;
+  background: var(--surface); border: 2px solid var(--border-strong); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.35), var(--clay-sm);
+  animation: rd-menu 0.14s var(--ease) both;
+}
+@keyframes rd-menu { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+.rd-menu button {
+  font: inherit; font-weight: 700; color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 0.6rem;
+  min-height: 2.75rem; padding: 0.4rem 0.8rem; border: 0; border-radius: 10px; background: transparent; text-align: left;
+}
+.rd-menu button:hover, .rd-menu button:focus-visible { background: var(--primary-soft); color: var(--primary-hi); outline: none; }
+
+/* File input */
+.rd-file { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 0.5rem; align-items: center; }
+.rd-file > small { grid-column: 1 / -1; }
+.rd-drop {
+  display: flex; align-items: center; gap: 0.9rem; min-height: 5.5rem; padding: 1rem 1.2rem; cursor: pointer; color: var(--part);
+  border: 3px dashed var(--border-strong); border-radius: 18px; background: var(--surface-2); transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ease);
+}
+.rd-drop span { display: grid; gap: 0.1rem; color: var(--text); min-width: 0; }
+.rd-drop b { overflow-wrap: anywhere; }
+.rd-drop small { color: var(--muted); }
+.rd-drop:hover, .rd-drop.over { border-color: var(--part); background: var(--primary-soft); }
+.rd-drop.over { transform: scale(1.01); }
+.rd-drop.has { border-style: solid; }
+.rd-drop:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
+.rd-file-header { color: var(--op-mix); font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .rd-file { grid-template-columns: 1fr; } }

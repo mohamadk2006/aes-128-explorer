@@ -7,20 +7,32 @@
  * 128-bit blocks (src/aes/blocks.ts). The blocks are chained with ECB or CBC (src/aes/modes.ts).
  * Values come from encryptTrace() and decryptTrace() in src/aes/.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { EncryptionTrace, RoundSnapshot, StepName } from '../../aes/cipher'
 import type { DecryptionTrace, DecryptionRoundSnapshot, InverseStepName } from '../../aes/decipher'
 import { repeats, runBlocks } from '../../aes/modes'
 import type { BlockRun, ChainMode } from '../../aes/modes'
-import { blocksToText, bytesToText, parseHexBlocks, textToBlocks, textToBytes } from '../../aes/blocks'
+import { blocksToText, bytesToText, parseHexBlocks, splitBlocks, textToBlocks, textToBytes } from '../../aes/blocks'
+import { HEADER_SIZE, cipherLengthProblem, cryptBytesAsync, makeHeader, padBytes, readHeader, unpadBytes } from '../../aes/files'
 import type { Block, Mode } from '../../aes/types'
 import { hex2, parseBlock, toHex } from '../../aes/hex'
 import { HexField } from '../../components/HexField'
 import { StateMatrix } from '../../components/StateMatrix'
 import { useSharedKey, useStored } from '../../store'
+import { FileDrop, ResultPanel } from './ResultPanel'
+import { download } from './fileUtils'
+import type { DataFile, FileJob } from './fileUtils'
 import './RoundsPage.css'
 
-type Format = 'text' | 'hex'
+type Format = 'text' | 'hex' | 'file'
+
+/** How many blocks of a file the block list and the step-by-step view show (the whole file is still processed). */
+const FILE_VIEW_BLOCKS = 8
+const ZERO_IV: Block = Array(16).fill(0)
+
+/** A decrypted file is shown as text when it is valid UTF-8 (and not too big to check). */
+const fileText = (bytes: Uint8Array): string | null => (bytes.length <= 1 << 20 ? bytesToText(Array.from(bytes)) : null)
+const plainName = (name: string) => (/\.aes$/i.test(name) ? name.slice(0, -4) : `${name}.decrypted`)
 
 const EXAMPLES: { label: string; key: string; data: string; format: Format }[] = [
   { label: 'FIPS-197 Appendix B', key: '2b7e151628aed2a6abf7158809cf4f3c', data: '3243f6a8885a308d313198a2e0370734', format: 'hex' },
@@ -83,18 +95,82 @@ export function RoundsPage() {
   const [mode, setMode] = useStored<Mode>('rd:mode', 'encrypt')
   const [chain, setChain] = useStored<ChainMode>('rd:chain', 'ECB')
   const [ivText, setIvText] = useStored('rd:iv', DEFAULT_IV)
+  const [file, setFile] = useStored<DataFile | null>('rd:file', null)
+  const [jobState, setJobState] = useState<{ inputs: unknown[]; job: FileJob } | null>(null)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useStored('rd:speed', SPEEDS[1].ms)
   const decrypting = mode === 'decrypt'
   const action = decrypting ? 'decryption' : 'encryption'
-  // Decryption always takes hex: ciphertext bytes are not readable text.
+  // Decryption takes hex or a file: ciphertext bytes are not readable text.
   const textInput = !decrypting && format === 'text'
+  const fileInput = format === 'file'
 
   const key = parseBlock(keyText)
-  const blocks = textInput ? textToBlocks(plainText) : parseHexBlocks(hexText)
   const iv = parseBlock(ivText)
   const cbc = chain === 'CBC'
+
+  // A file: encrypting pads it; decrypting skips the 32-byte header of files saved by this page.
+  const header = useMemo(() => (fileInput && decrypting && file ? readHeader(file.bytes) : null), [fileInput, decrypting, file])
+  const fileBody = useMemo(
+    () => (fileInput && file ? (decrypting ? (header ? file.bytes.subarray(HEADER_SIZE) : file.bytes) : padBytes(file.bytes)) : null),
+    [fileInput, decrypting, file, header],
+  )
+  const fileProblem = fileBody && decrypting ? cipherLengthProblem(fileBody.length) : null
+  const fileBlocks = fileBody ? Math.floor(fileBody.length / 16) : 0
+
+  const blocks = fileInput
+    ? fileBody && !fileProblem
+      ? splitBlocks(Array.from(fileBody.subarray(0, FILE_VIEW_BLOCKS * 16)))
+      : null
+    : textInput
+      ? textToBlocks(plainText)
+      : parseHexBlocks(hexText)
   const runs = key && blocks && (!cbc || iv) ? runBlocks(blocks, key, mode, chain, iv ?? blocks[0]) : null
+
+  // The whole file is encrypted or decrypted in the background, in chunks, with a progress bar.
+  // jobState remembers which inputs its job belongs to, so a stale job is never shown.
+  const jobActive = fileInput && !!file && !!key && (!cbc || !!iv) && !fileProblem
+  const jobInputs = [file, keyText, ivText, mode, chain]
+  const job: FileJob | null = fileProblem
+    ? { status: 'error', message: fileProblem }
+    : !jobActive
+      ? null
+      : jobState && jobState.inputs.every((v, i) => v === jobInputs[i])
+        ? jobState.job
+        : { status: 'working', progress: 0 }
+
+  useEffect(() => {
+    if (!jobActive || !file) return
+    const inputs = [file, keyText, ivText, mode, chain]
+    const k = parseBlock(keyText)!
+    const v = chain === 'CBC' ? parseBlock(ivText)! : ZERO_IV
+    const dec = mode === 'decrypt'
+    const data = dec && readHeader(file.bytes) ? file.bytes.subarray(HEADER_SIZE) : file.bytes
+    const set = (j: FileJob) => setJobState({ inputs, job: j })
+    const ctrl = new AbortController()
+    cryptBytesAsync(data, k, mode, chain, v, (progress) => set({ status: 'working', progress }), ctrl.signal)
+      .then((out) => {
+        if (dec) {
+          const plain = unpadBytes(out)
+          set(
+            plain
+              ? { status: 'done', name: plainName(file.name), bytes: plain, text: fileText(plain) }
+              : {
+                  status: 'error',
+                  message:
+                    'The decryption ran, but the last block does not end with valid PKCS#7 padding. That almost always means a wrong key, a wrong IV, or the wrong mode (ECB/CBC). Fix them and the result updates by itself.',
+                },
+          )
+        } else {
+          const all = new Uint8Array(HEADER_SIZE + out.length)
+          all.set(makeHeader({ chain, iv: v }))
+          all.set(out, HEADER_SIZE)
+          set({ status: 'done', name: `${file.name}.aes`, bytes: all, text: null })
+        }
+      })
+      .catch((e: Error) => e.name !== 'AbortError' && set({ status: 'error', message: e.message }))
+    return () => ctrl.abort()
+  }, [jobActive, file, keyText, ivText, mode, chain])
   const block = runs ? Math.min(blockIdx, runs.length - 1) : 0
   const run = runs ? runs[block] : null
   const trace = run ? run.trace : null
@@ -107,7 +183,10 @@ export function RoundsPage() {
   const changeMode = (next: Mode) => {
     if (next === mode) return
     // Carry the current output into the other mode so switching demonstrates the inverse.
-    if (runs) {
+    if (fileInput) {
+      if (job?.status === 'done') setFile({ name: job.name, bytes: job.bytes })
+      selectBlock(0)
+    } else if (runs) {
       const outputs = runs.map((r) => r.output)
       const text = decrypting ? blocksToText(outputs) : null
       if (text !== null) {
@@ -120,6 +199,28 @@ export function RoundsPage() {
     }
     setPlaying(false)
     setMode(next)
+  }
+
+  const chooseFile = (f: DataFile | null) => {
+    setFile(f)
+    selectBlock(0)
+    setPlaying(false)
+    // A file saved by this page says how it was encrypted: use its mode and IV.
+    const h = f && decrypting ? readHeader(f.bytes) : null
+    if (h) {
+      setChain(h.chain)
+      if (h.chain === 'CBC') setIvText(toHex(h.iv))
+    }
+  }
+
+  /** Typed ciphertext as a .aes file (header + bytes), so it can be uploaded under Decrypt → File. */
+  const downloadTyped = () => {
+    if (!runs) return
+    const bytes = runs.flatMap((r) => r.output)
+    const all = new Uint8Array(HEADER_SIZE + bytes.length)
+    all.set(makeHeader({ chain, iv: iv ?? ZERO_IV }))
+    all.set(bytes, HEADER_SIZE)
+    download('ciphertext.aes', all)
   }
 
   const loadExample = (ex: (typeof EXAMPLES)[number]) => {
@@ -167,14 +268,25 @@ export function RoundsPage() {
         <div className="rd-field">
           <div className="rd-data-head">
             <label htmlFor="rd-data">{inputName}</label>
-            {!decrypting && (
-              <div className="rd-mode rd-format" role="group" aria-label="Plaintext format">
+            <div className="rd-mode rd-format" role="group" aria-label={`${inputName} format`}>
+              {!decrypting && (
                 <button type="button" aria-pressed={format === 'text'} onClick={() => setFormat('text')}>Text</button>
-                <button type="button" aria-pressed={format === 'hex'} onClick={() => setFormat('hex')}>Hex</button>
-              </div>
-            )}
+              )}
+              <button type="button" aria-pressed={!fileInput && !textInput} onClick={() => setFormat('hex')}>Hex</button>
+              <button type="button" aria-pressed={fileInput} onClick={() => setFormat('file')}>File</button>
+            </div>
           </div>
-          {textInput ? (
+          {fileInput ? (
+            <>
+              <FileDrop mode={mode} file={file} onFile={chooseFile} />
+              {header && (
+                <small className="rd-file-header">
+                  ✓ Saved by AES-128 Explorer: mode <b>{header.chain}</b>
+                  {header.chain === 'CBC' && <>, IV <code>{toHex(header.iv)}</code></>} read from the file. Only the key is needed.
+                </small>
+              )}
+            </>
+          ) : textInput ? (
             <>
               <div className="rd-row">
                 <textarea
@@ -241,8 +353,27 @@ export function RoundsPage() {
         </div>
       </div>
 
-      {runs && (runs.length > 1 || textInput || cbc) && (
-        <BlockList runs={runs} mode={mode} chain={chain} selected={block} onSelect={(i) => selectBlock(i)} padded={textInput} />
+      <ResultPanel
+        mode={mode}
+        chain={chain}
+        typed={!fileInput && runs ? { bytes: runs.flatMap((r) => r.output), text: decrypting ? blocksToText(runs.map((r) => r.output)) : null, blocks: runs.length } : null}
+        file={fileInput && key && (!cbc || iv) ? file : null}
+        job={job}
+        onFlip={() => changeMode(decrypting ? 'encrypt' : 'decrypt')}
+        onDownloadTyped={downloadTyped}
+      />
+
+      {runs && (fileInput || runs.length > 1 || textInput || cbc) && (
+        <BlockList
+          runs={runs}
+          mode={mode}
+          chain={chain}
+          selected={block}
+          onSelect={(i) => selectBlock(i)}
+          padded={textInput}
+          total={fileInput ? fileBlocks : runs.length}
+          isFile={fileInput}
+        />
       )}
 
       <div className="rd-tabs" role="tablist" aria-label="View">
@@ -257,7 +388,13 @@ export function RoundsPage() {
       {run && cbc && <CbcNote run={run} block={block} mode={mode} />}
 
       {!trace || !runs ? (
-        <p className="rd-card rd-muted">Enter a valid key, data{cbc ? ' and IV' : ''} to start.</p>
+        <p className="rd-card rd-muted">
+          {fileInput && !file
+            ? `Choose a file above to ${decrypting ? 'decrypt' : 'encrypt'} it and follow its first blocks through the rounds.`
+            : fileProblem
+              ? 'Nothing to step through: this file cannot be decrypted (see the result above).'
+              : `Enter a valid key, data${cbc ? ' and IV' : ''} to start.`}
+        </p>
       ) : view === 'step' ? (
         <SingleRound
           key={`${mode}:${block}:${toHex(trace.key)}:${toHex(trace.plaintext)}:${toHex(trace.ciphertext)}`}
@@ -292,6 +429,8 @@ function BlockList({
   selected,
   onSelect,
   padded,
+  total: totalBlocks,
+  isFile,
 }: {
   runs: BlockRun[]
   mode: Mode
@@ -299,6 +438,10 @@ function BlockList({
   selected: number
   onSelect: (i: number) => void
   padded: boolean
+  /** All blocks of the data; more than runs.length when only the first blocks of a file are shown. */
+  total: number
+  /** The data is a file, so the messages talk about "the file" instead of "the plaintext". */
+  isFile: boolean
 }) {
   const decrypting = mode === 'decrypt'
   const cbc = chain === 'CBC'
@@ -306,20 +449,27 @@ function BlockList({
   const outputs = runs.map((r) => r.output)
   const padLen = padded ? inputs[inputs.length - 1][15] : 0
   const total = runs.length * 16
-  const recovered = decrypting ? blocksToText(outputs) : null
   const inRep = repeats(inputs)
   const outRep = repeats(outputs)
   const plainRep = decrypting ? outRep : inRep
   const cipherRep = decrypting ? inRep : outRep
   const plainRepeats = plainRep.some((r) => r >= 0)
   const cipherRepeats = cipherRep.some((r) => r >= 0)
+  const shown = totalBlocks > runs.length ? ` (among the first ${runs.length} shown)` : ''
+  const repeatsWhat = isFile ? `Some blocks of the file are equal${shown}` : 'The plaintext repeats'
   const prevName = (i: number) => (i === 0 ? 'IV' : `C${i}`)
 
   return (
     <div className="rd-card rd-blocks">
       <h2 className="rd-blocks-title">
-        {runs.length} block{runs.length === 1 ? '' : 's'} of 128 bits · {chain}
+        {totalBlocks.toLocaleString()} block{totalBlocks === 1 ? '' : 's'} of 128 bits · {chain}
       </h2>
+      {totalBlocks > runs.length && (
+        <p className="rd-muted rd-blocks-help">
+          Showing the first {runs.length} blocks of the file. The other {(totalBlocks - runs.length).toLocaleString()} go through
+          exactly the same steps{chain === 'CBC' ? ', each chained to the one before' : ''}.
+        </p>
+      )}
       <p className="rd-muted rd-blocks-help">
         {padded && (
           <>
@@ -335,10 +485,10 @@ function BlockList({
       {(plainRepeats || cipherRepeats) && (
         <p className={`rd-lesson ${cipherRepeats ? 'rd-lesson-bad' : 'rd-lesson-good'}`} role="status">
           {cipherRepeats && plainRepeats
-            ? '⚠ The plaintext repeats, and ECB gives the repeated blocks the same ciphertext too. Someone who sees only the ciphertext can tell which blocks are equal. Switch to CBC to hide it.'
+            ? `⚠ ${repeatsWhat}, and ECB gives the repeated blocks the same ciphertext too. Someone who sees only the ciphertext can tell which blocks are equal. Switch to CBC to hide it.`
             : cipherRepeats
-              ? '⚠ Some ciphertext blocks are equal, so their plaintext blocks are equal too.'
-              : '✓ The plaintext repeats, but CBC chains every block to the previous ciphertext, so all the ciphertext blocks are different.'}
+              ? `⚠ Some ciphertext blocks are equal, so the ${isFile ? 'file' : 'plaintext'} blocks they come from are equal too.`
+              : `✓ ${repeatsWhat}, but CBC chains every block to the previous ciphertext, so all the ciphertext blocks are different.`}
         </p>
       )}
       <ol className="rd-block-list">
@@ -380,22 +530,6 @@ function BlockList({
           </li>
         ))}
       </ol>
-      <div className="rd-summary rd-blocks-out">
-        <div>
-          <small>{decrypting ? 'Recovered bytes (all blocks)' : 'Ciphertext (all blocks)'}</small>
-          <code className="rd-strong">{toHex(outputs.flat())}</code>
-        </div>
-        {decrypting && (
-          <div>
-            <small>Recovered text</small>
-            {recovered !== null ? (
-              <span className="rd-strong">“{recovered}”</span>
-            ) : (
-              <span className="rd-muted">Not padded UTF-8 text (it was hex data, or the key, IV or mode is wrong).</span>
-            )}
-          </div>
-        )}
-      </div>
     </div>
   )
 }
